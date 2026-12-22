@@ -439,10 +439,9 @@ def run_checks(project_dir, snapshot_dir):
         check_protected,
         check_duplicates,
         check_build,
+        check_build_command,
         check_invented_calls,
     ]
-    if not any(check is check_build for check in checks):
-        checks.append(check_build_command)
 
     problems = []
     for check in checks:
