@@ -59,6 +59,12 @@ Both files live in the project root. Lines are stripped; blank lines and lines s
 
 `py guard.py rollback` reads `last_task.json` from `~/.qwen-guard`, lists the added, modified and deleted files per project, and only after you answer `y` to the prompt restores the snapshot (removing added files, restoring modified and deleted ones). `.git`, `node_modules`, `__pycache__` and `.venv` are never touched.
 
+## Loop stop
+
+The guard cancels a task when the same tool call (same tool and same parameters) happens 3 times in a row, or when it goes over 30 tool calls in total. Cline may stop the task without showing the guard's message.
+
+Each task's tool calls are logged in a `.calls` file in the `.qwen-guard` folder in your user folder. Several files read in one tool call count as one call.
+
 ## Limitations
 
 - Only `.py` files are checked for syntax errors, invented calls, and duplicate bodies.

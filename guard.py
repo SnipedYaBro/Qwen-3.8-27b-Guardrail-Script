@@ -453,6 +453,25 @@ def run_checks(project_dir, snapshot_dir):
     return problems
 
 
+def check_loop(data, base_dir):
+    base_dir = Path(base_dir)
+    calls_file = base_dir / (data["taskId"] + ".calls")
+    calls = []
+    if calls_file.is_file():
+        try:
+            calls = json.loads(calls_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            calls = []
+    calls.append(json.dumps(data["preToolUse"], sort_keys=True))
+    calls_file.write_text(json.dumps(calls), encoding="utf-8")
+
+    if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:
+        return "Guard stopped the task: same tool call 3 times in a row"
+    if len(calls) > 30:
+        return "Guard stopped the task: more than 30 tool calls"
+    return None
+
+
 def handle_hook(data, base_dir=None):
     if base_dir is None:
         base_dir = Path.home() / ".qwen-guard"
@@ -472,6 +491,9 @@ def handle_hook(data, base_dir=None):
             for root in data.get("workspaceRoots", []):
                 pairs.append([root, str(base_dir / task_id)])
             (base_dir / "last_task.json").write_text(json.dumps(pairs), encoding="utf-8")
+        message = check_loop(data, base_dir)
+        if message:
+            return {"cancel": True, "errorMessage": message}
         return {"cancel": False}
 
     if "postToolUse" in data and snapshot_dir.exists():
